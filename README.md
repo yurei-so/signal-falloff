@@ -180,3 +180,12 @@ the controlled cockpit's vanilla horizon is temporarily suppressed and restored
 to its previous value when the view exits. Keen's mod whitelist does not expose a
 safe per-view switch for the vanilla targeting progress rings, so those remain
 unchanged alongside GPS and external HUD layers.
+
+Sensor Vision apps use a deliberately small internal presentation boundary:
+`SensorVisionFrameModel` captures normalized sensor state without drawing it,
+`SensorVisionCanvas` supplies aspect-correct normalized lines, rectangles, boxes,
+scaling, and viewport clipping, and `SensorVisionRenderer` selects and lays out
+the finite built-in apps. External HUD providers still own their contact glyphs;
+future integrations should translate accessible contact data into the frame model
+rather than querying sensors from inside app drawing code. This is not a general
+LCD or terminal-app compatibility layer.

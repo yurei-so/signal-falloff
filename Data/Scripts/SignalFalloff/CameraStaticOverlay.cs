@@ -15,8 +15,6 @@ namespace SignalFalloff
         private const double LocalRangeMeters = 250d;
         private const double MaximumRemoteRangeMeters = 50000d;
         private const double OverlayDistanceFromView = 0.1d;
-        private const double SensorVisionBackdropDistanceFromView = 1d;
-        private const float SensorVisionBackdropOverscan = 4f;
         private const float GlobalOverlayOpacity = 0.6f;
         private const float MaximumStaticAlpha = 0.14f;
         private const float MaximumScanlineAlpha = 0.08f;
@@ -27,11 +25,6 @@ namespace SignalFalloff
         private const int GlitchWindowFrames = 90;
         private const int MaterialWarmupFrames = 180;
         private const float WarmupBillboardSize = 0.0001f;
-
-        private static readonly MyStringId SensorVisionBackdropMaterial =
-            MyStringId.GetOrCompute("SignalFalloff_SensorVisionBackdrop");
-        private static readonly MyStringId SensorVisionForegroundMaterial =
-            MyStringId.GetOrCompute("SignalFalloff_SensorVisionForeground");
 
         private static readonly MyStringId[] ScanlineMaterials =
         {
@@ -183,10 +176,7 @@ namespace SignalFalloff
             {
                 SensorVisionDisplaySettings settings =
                     SensorVisionDisplaySettingsStore.Read(_activeCamera);
-                DrawSensorVisionBackdrop(settings);
-                DrawSensorVisionGrid(settings.ForegroundColor);
-                if (settings.App == SensorVisionApp.ArtificialHorizon)
-                    DrawArtificialHorizon(settings.ForegroundColor);
+                SensorVisionRenderer.Draw(settings);
                 return;
             }
 
@@ -287,11 +277,11 @@ namespace SignalFalloff
                 for (int i = 0; i < ScanlineMaterials.Length; i++)
                     SubmitWarmupBillboard(ScanlineMaterials[i], position, cameraMatrix);
                 SubmitWarmupBillboard(
-                    SensorVisionBackdropMaterial,
+                    SensorVisionRenderer.BackdropMaterial,
                     position,
                     cameraMatrix);
                 SubmitWarmupBillboard(
-                    SensorVisionForegroundMaterial,
+                    SensorVisionRenderer.ForegroundMaterial,
                     position,
                     cameraMatrix);
 
@@ -324,280 +314,6 @@ namespace SignalFalloff
                 (Vector3)cameraMatrix.Up,
                 WarmupBillboardSize,
                 WarmupBillboardSize,
-                Vector2.Zero,
-                MyBillboard.BlendTypeEnum.Standard);
-        }
-
-        private static void DrawSensorVisionBackdrop(
-            SensorVisionDisplaySettings settings)
-        {
-            MatrixD cameraMatrix = MyAPIGateway.Session.Camera.WorldMatrix;
-            Vector2 viewport = MyAPIGateway.Session.Camera.ViewportSize;
-            if (viewport.Y <= 0f)
-                return;
-
-            // Camera blocks already reject rotation input in the vanilla
-            // controller. A moving grid can nevertheless update the render
-            // camera after transparent geometry is submitted, making a
-            // viewport-sized near-plane quad expose a diagonal edge for one
-            // frame. Move this presentation-only backdrop farther forward and
-            // heavily overscan it so that small view-matrix timing deltas never
-            // reveal the optical scene.
-            double halfHeight = SensorVisionBackdropDistanceFromView *
-                Math.Tan(MyAPIGateway.Session.Camera.FovWithZoom * 0.5d);
-            double aspectRatio = viewport.X / viewport.Y;
-            float width = (float)(halfHeight * 2d * aspectRatio) *
-                SensorVisionBackdropOverscan;
-            float height = (float)(halfHeight * 2d) *
-                SensorVisionBackdropOverscan;
-            Vector3D position = cameraMatrix.Translation +
-                (cameraMatrix.Forward * SensorVisionBackdropDistanceFromView);
-
-            MyTransparentGeometry.AddBillboardOriented(
-                SensorVisionBackdropMaterial,
-                settings.BackgroundColor.ToVector4(),
-                position,
-                (Vector3)cameraMatrix.Left,
-                (Vector3)cameraMatrix.Up,
-                width,
-                height,
-                Vector2.Zero,
-                MyBillboard.BlendTypeEnum.Standard);
-        }
-
-        private static void DrawArtificialHorizon(Color foregroundColor)
-        {
-            IMyShipController controller =
-                MyAPIGateway.Session.ControlledObject as IMyShipController;
-            if (controller == null)
-                return;
-
-            Vector3D gravity = controller.GetTotalGravity();
-            if (gravity.LengthSquared() < 0.000001d)
-                return;
-
-            MatrixD cameraMatrix = MyAPIGateway.Session.Camera.WorldMatrix;
-            Vector2 viewport = MyAPIGateway.Session.Camera.ViewportSize;
-            if (viewport.Y <= 0f)
-                return;
-
-            const double foregroundDistance =
-                SensorVisionBackdropDistanceFromView * 0.98d;
-            double halfHeight = foregroundDistance *
-                Math.Tan(MyAPIGateway.Session.Camera.FovWithZoom * 0.5d);
-            double halfWidth = halfHeight * (viewport.X / viewport.Y);
-            Vector3D worldUp = -Vector3D.Normalize(gravity);
-            double rightDot = Vector3D.Dot(cameraMatrix.Right, worldUp);
-            double upDot = Vector3D.Dot(cameraMatrix.Up, worldUp);
-            double forwardDot = Vector3D.Dot(cameraMatrix.Forward, worldUp);
-            double projectedUpLengthSquared =
-                (rightDot * rightDot) + (upDot * upDot);
-
-            Vector4 color = foregroundColor.ToVector4();
-            Vector3D center = cameraMatrix.Translation +
-                (cameraMatrix.Forward * foregroundDistance);
-
-            // Compact fixed aircraft datum, modeled after the vanilla cockpit
-            // LCD app instead of the much larger flight HUD furniture.
-            float wingWidth = (float)(halfWidth * 0.055d);
-            float wingHeight = (float)(halfHeight * 0.0025d);
-            float wingOffset = (float)(halfWidth * 0.07d);
-            DrawSensorVisionQuad(
-                center + (cameraMatrix.Left * wingOffset),
-                cameraMatrix.Left,
-                cameraMatrix.Up,
-                wingWidth,
-                wingHeight,
-                color);
-            DrawSensorVisionQuad(
-                center + (cameraMatrix.Right * wingOffset),
-                cameraMatrix.Left,
-                cameraMatrix.Up,
-                wingWidth,
-                wingHeight,
-                color);
-            DrawSensorVisionQuad(
-                center - (cameraMatrix.Up * (halfHeight * 0.012d)),
-                cameraMatrix.Left,
-                cameraMatrix.Up,
-                (float)(halfWidth * 0.003d),
-                (float)(halfHeight * 0.022d),
-                color);
-
-            if (projectedUpLengthSquared < 0.000001d)
-                return;
-
-            // Project the gravity plane onto the camera plane. Every ray on
-            // this line is perpendicular to gravity, so it is the true visual
-            // horizon rather than a decorative roll indicator.
-            double offsetScale =
-                (-foregroundDistance * forwardDot) /
-                projectedUpLengthSquared;
-            double offsetX = rightDot * offsetScale;
-            double offsetY = upDot * offsetScale;
-            if (Math.Abs(offsetX) > halfWidth * 1.2d ||
-                Math.Abs(offsetY) > halfHeight * 1.2d)
-                return;
-
-            Vector3D horizonCenter = center +
-                (cameraMatrix.Right * offsetX) +
-                (cameraMatrix.Up * offsetY);
-            Vector3D horizonDirection =
-                (cameraMatrix.Right * upDot) -
-                (cameraMatrix.Up * rightDot);
-            horizonDirection.Normalize();
-            Vector3D horizonNormal = Vector3D.Cross(
-                cameraMatrix.Forward,
-                horizonDirection);
-            horizonNormal.Normalize();
-
-            DrawSensorVisionQuad(
-                horizonCenter,
-                horizonDirection,
-                horizonNormal,
-                (float)(halfWidth * 0.54d),
-                (float)(halfHeight * 0.0025d),
-                color);
-
-            DrawPitchLadder(
-                horizonCenter,
-                horizonDirection,
-                horizonNormal,
-                halfWidth,
-                foregroundDistance,
-                color);
-        }
-
-        private static void DrawSensorVisionGrid(Color foregroundColor)
-        {
-            MatrixD cameraMatrix = MyAPIGateway.Session.Camera.WorldMatrix;
-            Vector2 viewport = MyAPIGateway.Session.Camera.ViewportSize;
-            if (viewport.Y <= 0f)
-                return;
-
-            const double gridDistance =
-                SensorVisionBackdropDistanceFromView * 0.995d;
-            double halfHeight = gridDistance *
-                Math.Tan(MyAPIGateway.Session.Camera.FovWithZoom * 0.5d);
-            double halfWidth = halfHeight * (viewport.X / viewport.Y);
-            Vector3D center = cameraMatrix.Translation +
-                (cameraMatrix.Forward * gridDistance);
-            Vector4 gridColor = foregroundColor.ToVector4();
-            gridColor.W = 0.10f;
-
-            const int verticalDivisions = 20;
-            const int horizontalDivisions = 12;
-            for (int i = -verticalDivisions / 2;
-                i <= verticalDivisions / 2;
-                i++)
-            {
-                double normalized = i / (verticalDivisions * 0.5d);
-                Vector3D position = center +
-                    (cameraMatrix.Right * (halfWidth * normalized));
-                DrawSensorVisionQuad(
-                    position,
-                    cameraMatrix.Left,
-                    cameraMatrix.Up,
-                    (float)(halfWidth * 0.0008d),
-                    (float)(halfHeight * 1.05d),
-                    gridColor);
-            }
-
-            for (int i = -horizontalDivisions / 2;
-                i <= horizontalDivisions / 2;
-                i++)
-            {
-                double normalized = i / (horizontalDivisions * 0.5d);
-                Vector3D position = center +
-                    (cameraMatrix.Up * (halfHeight * normalized));
-                DrawSensorVisionQuad(
-                    position,
-                    cameraMatrix.Left,
-                    cameraMatrix.Up,
-                    (float)(halfWidth * 1.05d),
-                    (float)(halfHeight * 0.0008d),
-                    gridColor);
-            }
-        }
-
-        private static void DrawPitchLadder(
-            Vector3D horizonCenter,
-            Vector3D horizonDirection,
-            Vector3D screenUp,
-            double halfWidth,
-            double foregroundDistance,
-            Vector4 color)
-        {
-            int[] pitchAngles = { 10, 20, 30 };
-            for (int i = 0; i < pitchAngles.Length; i++)
-            {
-                double offset = foregroundDistance *
-                    Math.Tan(MathHelper.ToRadians(pitchAngles[i]));
-                float segmentWidth = (float)(halfWidth *
-                    (0.075d - (i * 0.012d)));
-                float segmentOffset = (float)(halfWidth * 0.105d);
-                float thickness = (float)(halfWidth * 0.0008d);
-
-                DrawPitchPair(
-                    horizonCenter + (screenUp * offset),
-                    horizonDirection,
-                    screenUp,
-                    segmentWidth,
-                    segmentOffset,
-                    thickness,
-                    color);
-                DrawPitchPair(
-                    horizonCenter - (screenUp * offset),
-                    horizonDirection,
-                    screenUp,
-                    segmentWidth,
-                    segmentOffset,
-                    thickness,
-                    color);
-            }
-        }
-
-        private static void DrawPitchPair(
-            Vector3D center,
-            Vector3D horizontal,
-            Vector3D vertical,
-            float segmentWidth,
-            float segmentOffset,
-            float thickness,
-            Vector4 color)
-        {
-            DrawSensorVisionQuad(
-                center + (horizontal * segmentOffset),
-                horizontal,
-                vertical,
-                segmentWidth,
-                thickness,
-                color);
-            DrawSensorVisionQuad(
-                center - (horizontal * segmentOffset),
-                horizontal,
-                vertical,
-                segmentWidth,
-                thickness,
-                color);
-        }
-
-        private static void DrawSensorVisionQuad(
-            Vector3D position,
-            Vector3D horizontal,
-            Vector3D vertical,
-            float width,
-            float height,
-            Vector4 color)
-        {
-            MyTransparentGeometry.AddBillboardOriented(
-                SensorVisionForegroundMaterial,
-                color,
-                position,
-                (Vector3)horizontal,
-                (Vector3)vertical,
-                width,
-                height,
                 Vector2.Zero,
                 MyBillboard.BlendTypeEnum.Standard);
         }
