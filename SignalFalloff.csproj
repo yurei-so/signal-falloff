@@ -16,6 +16,7 @@
     <Reference Include="VRage" HintPath="$(SpaceEngineersBin64)/VRage.dll" Private="false" />
     <Reference Include="VRage.Library" HintPath="$(SpaceEngineersBin64)/VRage.Library.dll" Private="false" />
     <Reference Include="VRage.Math" HintPath="$(SpaceEngineersBin64)/VRage.Math.dll" Private="false" />
+    <Reference Include="VRage.Render" HintPath="$(SpaceEngineersBin64)/VRage.Render.dll" Private="false" />
   </ItemGroup>
 
   <ItemGroup>

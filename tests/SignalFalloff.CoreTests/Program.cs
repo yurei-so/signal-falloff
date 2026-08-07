@@ -13,6 +13,7 @@ internal static class Program
         ErrorStaysBounded();
         NoiseIsContinuousAcrossBucketBoundary();
         InvalidConfigurationFailsSafe();
+        LinkQualityFallsWithDistance();
 
         Console.WriteLine("SignalFalloff core checks passed.");
         return 0;
@@ -71,6 +72,14 @@ internal static class Program
 
         AssertEqual(1d, sample.PresentedValue, "Malformed error limits must clamp to exact output.");
         Assert(sample.IsExact, "Malformed error limits must fail closed to an exact sample.");
+    }
+
+    private static void LinkQualityFallsWithDistance()
+    {
+        AssertEqual(1d, SignalLink.CalculateQuality(0d, 50000d), "Zero distance must have perfect quality.");
+        AssertEqual(0.5d, SignalLink.CalculateQuality(25000d, 50000d), "Half range must have half quality.");
+        AssertEqual(0d, SignalLink.CalculateQuality(50000d, 50000d), "Maximum range must have no quality.");
+        AssertEqual(0d, SignalLink.CalculateQuality(60000d, 50000d), "Beyond range must have no quality.");
     }
 
     private static DegradedSample Sample(double value, double quality, long source, long receiver, long ticks)

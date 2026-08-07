@@ -10,13 +10,15 @@ The mod deliberately separates three concerns:
 2. **Transport** — the source, receiver, time, and eventual antenna/link quality.
 3. **Presentation** — the degraded value shown to a remote consumer.
 
-This first foundation implements the session lifecycle and a deterministic,
-smoothly varying numeric-degradation core. It does not yet intercept or replace
-any vanilla terminal, inventory, camera, GPS, or programmable-block behavior.
+The first playable slices distort distant GPS markers and add animated static to
+remote camera views. Nearby information remains exact, while distant information
+drifts or becomes noisy as signal quality falls. No Programmable Block, terminal
+property, or pasted script is required.
 
 ## Layout
 
 - `Data/Scripts/SignalFalloff/` — source files runtime-compiled by Space Engineers.
+- `Data/TransparentMaterials.sbc` and `Textures/SignalFalloff/` — camera-static overlay assets.
 - `SignalFalloff.csproj` — optional local compile check against game assemblies.
 - `tests/SignalFalloff.CoreTests/` — dependency-free checks for the degradation core.
 - `dist/SignalFalloff/` — generated local-mod package linked into Proton.
@@ -29,6 +31,8 @@ any vanilla terminal, inventory, camera, GPS, or programmable-block behavior.
 - Noise transitions smoothly between time buckets instead of rerolling every tick.
 - Error is bounded by caller-supplied relative and absolute limits.
 - The core never mutates the underlying true value.
+- Original GPS coordinates are never modified or synchronized by the mod.
+- Distorted proxy markers exist only on the local client and are removed on unload.
 
 ## Verify locally
 
@@ -58,10 +62,36 @@ The installed development link is:
 Enable `SignalFalloff` on a test world and inspect `SpaceEngineers.log` for
 `SignalFalloff: session loaded.`
 
-## First playable slice
+## Play the GPS falloff slice
 
-The intended first consumer is one remote numeric reading, such as battery
-charge. A later integration pass will define exactly how the source and receiver
-are selected and how antenna/link quality is measured before exposing that value
-through a custom display or API. Vanilla values remain untouched until that
-boundary is deliberately designed.
+1. Build with `Ctrl+Shift+B` and quickload or reload the test world.
+2. Create a GPS marker and enable **Show on HUD**.
+3. Move more than 250 m away from it.
+4. Watch its HUD position drift as range increases.
+
+Markers within 250 m are exact. Remote markers use the original GPS hash, player
+identity, ten-second time bucket, and link quality to produce deterministic,
+smooth drift of at most 2 km. Markers below 5% quality disappear from the HUD.
+
+For this first slice, quality falls linearly over 50 km using straight-line
+distance. Antenna range, relays, obstructions, encryption, and deliberate
+staleness are not modeled yet; they belong in the transport layer without
+changing the truth or degradation layers.
+
+The original GPS coordinates remain untouched. Because the public API has no
+client-local operation for unregistering an existing HUD glyph, the prototype
+temporarily synchronizes the original marker's **Show on HUD** state to off. It
+restores that state when the marker returns to local range or the mod unloads.
+The visible replacement is added with `AddLocalGps`, which is neither synchronized
+nor saved. If the game exits abnormally before cleanup, the original marker may
+need to be re-enabled manually in the GPS screen; its coordinates remain safe.
+
+## Play the camera static slice
+
+1. Place a camera block more than 250 m from your character.
+2. Enter that camera's view.
+3. The view gains animated monochrome static whose opacity increases with range.
+
+Only the camera used by the local player is affected. Static reaches its maximum
+14% opacity at 50.25 km and remains a visual presentation effect: the camera block,
+raycast behavior, networking, and world state are not modified.
