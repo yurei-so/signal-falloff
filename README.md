@@ -19,6 +19,7 @@ any vanilla terminal, inventory, camera, GPS, or programmable-block behavior.
 - `Data/Scripts/SignalFalloff/` — source files runtime-compiled by Space Engineers.
 - `SignalFalloff.csproj` — optional local compile check against game assemblies.
 - `tests/SignalFalloff.CoreTests/` — dependency-free checks for the degradation core.
+- `dist/SignalFalloff/` — generated local-mod package linked into Proton.
 - `modinfo.sbmi` — local mod metadata.
 
 ## Design invariants
@@ -44,9 +45,18 @@ dotnet build SignalFalloff.csproj \
   -p:SpaceEngineersBin64=/media/alu52/GSSD/SteamLibrary/steamapps/common/SpaceEngineers/Bin64
 ```
 
-For in-game development, place or symlink this repository into the Space
-Engineers local `Mods` directory, enable `SignalFalloff` on a test world, and
-inspect `SpaceEngineers.log` for `SignalFalloff: session loaded.`
+In VS Code, run the default build task with `Ctrl+Shift+B`. The task compiles
+the mod, runs the core checks, and refreshes `dist/SignalFalloff/`. Separate
+tasks are also available for testing, packaging, and installing the Proton link.
+
+The installed development link is:
+
+```text
+.../SpaceEngineers/Mods/SignalFalloff -> <repo>/dist/SignalFalloff
+```
+
+Enable `SignalFalloff` on a test world and inspect `SpaceEngineers.log` for
+`SignalFalloff: session loaded.`
 
 ## First playable slice
 

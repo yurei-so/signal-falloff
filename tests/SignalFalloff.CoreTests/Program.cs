@@ -12,7 +12,7 @@ internal static class Program
         ReceiverIdentityChangesNoise();
         ErrorStaysBounded();
         NoiseIsContinuousAcrossBucketBoundary();
-        InvalidConfigurationIsRejected();
+        InvalidConfigurationFailsSafe();
 
         Console.WriteLine("SignalFalloff core checks passed.");
         return 0;
@@ -57,19 +57,20 @@ internal static class Program
         Assert(Math.Abs(before.PresentedValue - after.PresentedValue) < 0.000001d, "Noise jumped at a time-bucket boundary.");
     }
 
-    private static void InvalidConfigurationIsRejected()
+    private static void InvalidConfigurationFailsSafe()
     {
-        bool rejected = false;
-        try
-        {
-            SignalDegradation.Degrade(1d, 1L, 2L, 0L, 0.5d, 0.1d, 0d, 0L);
-        }
-        catch (ArgumentOutOfRangeException)
-        {
-            rejected = true;
-        }
+        DegradedSample sample = SignalDegradation.Degrade(
+            1d,
+            1L,
+            2L,
+            0L,
+            0.5d,
+            -0.1d,
+            -1d,
+            0L);
 
-        Assert(rejected, "A non-positive time bucket must be rejected.");
+        AssertEqual(1d, sample.PresentedValue, "Malformed error limits must clamp to exact output.");
+        Assert(sample.IsExact, "Malformed error limits must fail closed to an exact sample.");
     }
 
     private static DegradedSample Sample(double value, double quality, long source, long receiver, long ticks)

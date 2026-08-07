@@ -14,14 +14,17 @@ namespace SignalFalloff.Core
             double maximumAbsoluteError,
             long bucketTicks)
         {
+            // Space Engineers' script whitelist prohibits common exception
+            // types such as ArgumentOutOfRangeException. Treat malformed
+            // configuration as the safest usable value instead.
             if (bucketTicks <= 0)
-                throw new ArgumentOutOfRangeException("bucketTicks", "Time bucket length must be positive.");
+                bucketTicks = 1;
 
             if (maximumRelativeError < 0d)
-                throw new ArgumentOutOfRangeException("maximumRelativeError", "Relative error must not be negative.");
+                maximumRelativeError = 0d;
 
             if (maximumAbsoluteError < 0d)
-                throw new ArgumentOutOfRangeException("maximumAbsoluteError", "Absolute error must not be negative.");
+                maximumAbsoluteError = 0d;
 
             double quality = Clamp01(linkQuality);
             long bucket = FloorDivide(elapsedTicks, bucketTicks);

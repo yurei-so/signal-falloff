@@ -1,0 +1,43 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Signal Falloff: Build Mod",
+      "type": "process",
+      "command": "${workspaceFolder}/scripts/build-mod.sh",
+      "problemMatcher": "$msCompile",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "clear": true,
+        "reveal": "always"
+      }
+    },
+    {
+      "label": "Signal Falloff: Test Core",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "${workspaceFolder}/tests/SignalFalloff.CoreTests/SignalFalloff.CoreTests.csproj"
+      ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Signal Falloff: Package Mod",
+      "type": "process",
+      "command": "${workspaceFolder}/scripts/package-mod.sh",
+      "problemMatcher": []
+    },
+    {
+      "label": "Signal Falloff: Install Proton Link",
+      "type": "process",
+      "command": "${workspaceFolder}/scripts/link-proton-mod.sh",
+      "dependsOn": "Signal Falloff: Package Mod",
+      "problemMatcher": []
+    }
+  ]
+}
