@@ -10,8 +10,9 @@ The mod deliberately separates three concerns:
 2. **Transport** — the source, receiver, time, and eventual antenna/link quality.
 3. **Presentation** — the degraded value shown to a remote consumer.
 
-The first playable slices distort distant GPS markers and add animated static to
-remote camera views. Nearby information remains exact, while distant information
+The playable slices distort distant GPS markers, add animated static to remote
+camera views, and provide experimental narrow-cone lidar block definitions.
+Nearby information remains exact, while distant information
 drifts or becomes noisy as signal quality falls. No Programmable Block, terminal
 property, or pasted script is required.
 
@@ -107,3 +108,24 @@ They displace only the interference layer; the rendered world image is untouched
 All overlay materials are submitted once as invisible sub-pixel billboards at
 world start, followed by a three-second settling window. Camera degradation stays
 disabled during this prewarm so newly streamed texture frames cannot flash onscreen.
+
+## Lidar groundwork
+
+Signal Falloff adds two purpose-built scanners alongside the vanilla camera
+blocks. The vanilla cameras remain available and unchanged.
+
+- **Active Lidar Array (large grid):** 5 km range, 16-degree half-angle, 2 MW.
+- **Compact Lidar Array (small grid):** 3 km range, 12-degree half-angle, 0.6 MW.
+
+The experimental third-person point-cloud renderer is currently disabled. A
+lidar's **View** action therefore uses the ordinary camera view while the next
+presentation slice is designed around a projected grid. No custom spectator
+camera, physics-ray scan, blackout mask, or wireframe draw pass runs in this
+placeholder state.
+
+The lidar currently coexists with Detection Equipment but is intentionally not
+registered as one of its sensors. Detection Equipment's published sensor contract
+does not expose a way to prohibit aggregators from consuming a registered sensor;
+registering it would violate the single-lidar trade-off. A future upstream API for
+non-shareable detections would allow tighter integration after the presentation
+model is settled.

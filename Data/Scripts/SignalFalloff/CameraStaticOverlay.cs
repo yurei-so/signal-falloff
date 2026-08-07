@@ -97,6 +97,14 @@ namespace SignalFalloff
                 return;
             }
 
+            // Lidar views carry a sparse local scan instead of a video stream.
+            // Their separate presentation component owns the screen entirely.
+            if (LidarBlockIdentity.IsLidar(camera))
+            {
+                _loggedCameraEntityId = 0L;
+                return;
+            }
+
             Vector3D receiverPosition = MyAPIGateway.Session.Player.Character != null
                 ? MyAPIGateway.Session.Player.Character.GetPosition()
                 : MyAPIGateway.Session.Player.GetPosition();
