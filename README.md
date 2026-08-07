@@ -129,3 +129,27 @@ does not expose a way to prohibit aggregators from consuming a registered sensor
 registering it would violate the single-lidar trade-off. A future upstream API for
 non-shareable detections would allow tighter integration after the presentation
 model is settled.
+
+## Compact Detection Equipment avionics
+
+When Detection Equipment is loaded, Signal Falloff registers seven alternative
+small-grid control blocks through its published client-mod definition API:
+
+- Compact Detection Aggregator
+- Compact IFF Detection Aggregator
+- Compact Detection HUD Controller
+- Compact Detection Search Controller
+- Compact Detection Tracker
+- Compact Manual Sensor Controller
+- Compact IFF Reflector
+
+Every module is a separate 1x1x1 block using the vanilla small-battery chassis.
+Detection Equipment requires these control blocks to use the conveyor-sorter
+object-builder type, but the compact models have no conveyor ports and retain the
+original blocks' functional role, component cost, and PCU. The original Detection
+Equipment blocks remain available and unchanged.
+
+If the Detection Equipment definition API is unavailable, the compact alternatives
+are hidden from the build menu and Signal Falloff records that degraded state in
+`SpaceEngineers.log`. The lidar and all other Signal Falloff features continue to
+work without Detection Equipment.
