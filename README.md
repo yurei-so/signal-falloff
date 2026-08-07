@@ -91,7 +91,19 @@ need to be re-enabled manually in the GPS screen; its coordinates remain safe.
 1. Place a camera block more than 250 m from your character.
 2. Enter that camera's view.
 3. The view gains animated monochrome static whose opacity increases with range.
+4. At longer ranges, slower rolling scan lines and brief horizontal noise tears
+   appear with increasing frequency.
 
-Only the camera used by the local player is affected. Static reaches its maximum
-14% opacity at 50.25 km and remains a visual presentation effect: the camera block,
+Only the camera used by the local player is affected. Static reaches approximately
+8.4% effective opacity at 50.25 km after the global overlay multiplier. It remains
+a visual presentation effect: the camera block,
 raycast behavior, networking, and world state are not modified.
+
+Scan lines begin around 4.25 km and use a seamless 12-frame phase animation.
+Glitch bursts begin around 14.25 km and remain
+bounded to at most four additional billboards during their short active window.
+They displace only the interference layer; the rendered world image is untouched.
+
+All overlay materials are submitted once as invisible sub-pixel billboards at
+world start, followed by a three-second settling window. Camera degradation stays
+disabled during this prewarm so newly streamed texture frames cannot flash onscreen.

@@ -15,8 +15,32 @@ namespace SignalFalloff
         private const double LocalRangeMeters = 250d;
         private const double MaximumRemoteRangeMeters = 50000d;
         private const double OverlayDistanceFromView = 0.1d;
+        private const float GlobalOverlayOpacity = 0.6f;
         private const float MaximumStaticAlpha = 0.14f;
+        private const float MaximumScanlineAlpha = 0.08f;
+        private const float ScanlineStartStrength = 0.08f;
+        private const float GlitchStartStrength = 0.28f;
         private const int StaticFrameHold = 2;
+        private const int ScanlineFrameHold = 8;
+        private const int GlitchWindowFrames = 90;
+        private const int MaterialWarmupFrames = 180;
+        private const float WarmupBillboardSize = 0.0001f;
+
+        private static readonly MyStringId[] ScanlineMaterials =
+        {
+            MyStringId.GetOrCompute("SignalFalloff_Scanlines_0"),
+            MyStringId.GetOrCompute("SignalFalloff_Scanlines_1"),
+            MyStringId.GetOrCompute("SignalFalloff_Scanlines_2"),
+            MyStringId.GetOrCompute("SignalFalloff_Scanlines_3"),
+            MyStringId.GetOrCompute("SignalFalloff_Scanlines_4"),
+            MyStringId.GetOrCompute("SignalFalloff_Scanlines_5"),
+            MyStringId.GetOrCompute("SignalFalloff_Scanlines_6"),
+            MyStringId.GetOrCompute("SignalFalloff_Scanlines_7"),
+            MyStringId.GetOrCompute("SignalFalloff_Scanlines_8"),
+            MyStringId.GetOrCompute("SignalFalloff_Scanlines_9"),
+            MyStringId.GetOrCompute("SignalFalloff_Scanlines_10"),
+            MyStringId.GetOrCompute("SignalFalloff_Scanlines_11")
+        };
 
         private static readonly MyStringId[] StaticMaterials =
         {
@@ -39,6 +63,9 @@ namespace SignalFalloff
         private int _frame;
         private long _loggedCameraEntityId;
         private float _staticStrength;
+        private bool _warmupSubmitted;
+        private bool _materialsReady;
+        private int _warmupFramesRemaining;
 
         public override void BeforeStart()
         {
@@ -46,6 +73,9 @@ namespace SignalFalloff
                 return;
 
             _ready = true;
+            _warmupSubmitted = false;
+            _materialsReady = false;
+            _warmupFramesRemaining = MaterialWarmupFrames;
 
             MyLog.Default.WriteLineAndConsole("SignalFalloff: camera static overlay is ready.");
         }
@@ -91,9 +121,14 @@ namespace SignalFalloff
 
         public override void Draw()
         {
-            if (_staticStrength <= 0f ||
-                MyAPIGateway.Session == null ||
+            if (MyAPIGateway.Session == null ||
                 MyAPIGateway.Session.Camera == null)
+                return;
+
+            if (!UpdateMaterialWarmup())
+                return;
+
+            if (_staticStrength <= 0f)
                 return;
 
             IMyCameraBlock currentCamera =
@@ -105,6 +140,8 @@ namespace SignalFalloff
 
             _frame++;
             DrawStatic(_staticStrength);
+            DrawScanlines(_staticStrength);
+            DrawGlitchBurst(_staticStrength);
         }
 
         public override void UpdatingStopped()
@@ -120,6 +157,9 @@ namespace SignalFalloff
             _activeCamera = null;
             _loggedCameraEntityId = 0L;
             _staticStrength = 0f;
+            _warmupSubmitted = false;
+            _materialsReady = false;
+            _warmupFramesRemaining = 0;
         }
 
         private IMyCameraBlock FindActiveCamera()
@@ -158,7 +198,11 @@ namespace SignalFalloff
             Vector3D position = cameraMatrix.Translation +
                 (cameraMatrix.Forward * OverlayDistanceFromView);
             int materialIndex = (_frame / StaticFrameHold) % StaticMaterials.Length;
-            Vector4 color = new Vector4(1f, 1f, 1f, MaximumStaticAlpha * strength);
+            Vector4 color = new Vector4(
+                1f,
+                1f,
+                1f,
+                MaximumStaticAlpha * strength * GlobalOverlayOpacity);
 
             MyTransparentGeometry.AddBillboardOriented(
                 StaticMaterials[materialIndex],
@@ -170,6 +214,190 @@ namespace SignalFalloff
                 height,
                 Vector2.Zero,
                 MyBillboard.BlendTypeEnum.Standard);
+        }
+
+        private bool UpdateMaterialWarmup()
+        {
+            if (_materialsReady)
+                return true;
+
+            if (!_warmupSubmitted)
+            {
+                MatrixD cameraMatrix = MyAPIGateway.Session.Camera.WorldMatrix;
+                Vector3D position = cameraMatrix.Translation +
+                    (cameraMatrix.Forward * OverlayDistanceFromView);
+
+                for (int i = 0; i < StaticMaterials.Length; i++)
+                    SubmitWarmupBillboard(StaticMaterials[i], position, cameraMatrix);
+                for (int i = 0; i < ScanlineMaterials.Length; i++)
+                    SubmitWarmupBillboard(ScanlineMaterials[i], position, cameraMatrix);
+
+                _warmupSubmitted = true;
+                return false;
+            }
+
+            if (_warmupFramesRemaining > 0)
+            {
+                _warmupFramesRemaining--;
+                return false;
+            }
+
+            _materialsReady = true;
+            MyLog.Default.WriteLineAndConsole(
+                "SignalFalloff: camera overlay materials are prewarmed.");
+            return true;
+        }
+
+        private static void SubmitWarmupBillboard(
+            MyStringId material,
+            Vector3D position,
+            MatrixD cameraMatrix)
+        {
+            MyTransparentGeometry.AddBillboardOriented(
+                material,
+                new Vector4(1f, 1f, 1f, 0.001f),
+                position,
+                (Vector3)cameraMatrix.Left,
+                (Vector3)cameraMatrix.Up,
+                WarmupBillboardSize,
+                WarmupBillboardSize,
+                Vector2.Zero,
+                MyBillboard.BlendTypeEnum.Standard);
+        }
+
+        private void DrawScanlines(float strength)
+        {
+            float scanlineStrength = Ramp(strength, ScanlineStartStrength);
+            if (scanlineStrength <= 0f)
+                return;
+
+            scanlineStrength = (float)Math.Sqrt(scanlineStrength);
+
+            MatrixD cameraMatrix;
+            float width;
+            float height;
+            GetOverlayGeometry(out cameraMatrix, out width, out height);
+            if (height <= 0f)
+                return;
+
+            int materialIndex =
+                (_frame / ScanlineFrameHold) % ScanlineMaterials.Length;
+            Vector3D position = cameraMatrix.Translation +
+                (cameraMatrix.Forward * OverlayDistanceFromView);
+            Vector4 color = new Vector4(
+                1f,
+                1f,
+                1f,
+                MaximumScanlineAlpha * scanlineStrength * GlobalOverlayOpacity);
+
+            MyTransparentGeometry.AddBillboardOriented(
+                ScanlineMaterials[materialIndex],
+                color,
+                position,
+                (Vector3)cameraMatrix.Left,
+                (Vector3)cameraMatrix.Up,
+                width * 1.02f,
+                height * 1.02f,
+                Vector2.Zero,
+                MyBillboard.BlendTypeEnum.Standard);
+        }
+
+        private void DrawGlitchBurst(float strength)
+        {
+            float glitchStrength = Ramp(strength, GlitchStartStrength);
+            if (glitchStrength <= 0f || _activeCamera == null)
+                return;
+
+            int window = _frame / GlitchWindowFrames;
+            int phase = _frame % GlitchWindowFrames;
+            float chance = 0.08f + (0.72f * glitchStrength);
+            if (Hash01(_activeCamera.EntityId, window, 17) > chance)
+                return;
+
+            int duration = 4 + (int)(Hash01(_activeCamera.EntityId, window, 29) * 8f);
+            if (phase >= duration)
+                return;
+
+            MatrixD cameraMatrix;
+            float screenWidth;
+            float screenHeight;
+            GetOverlayGeometry(out cameraMatrix, out screenWidth, out screenHeight);
+            if (screenHeight <= 0f)
+                return;
+
+            int bandCount = 1 + (int)(glitchStrength * 3f);
+            for (int band = 0; band < bandCount; band++)
+            {
+                int salt = 101 + (band * 37);
+                float vertical = (Hash01(_activeCamera.EntityId, window, salt) * 1.7f) - 0.85f;
+                float horizontal = (Hash01(_activeCamera.EntityId, window, salt + 1) * 2f) - 1f;
+                float bandHeight = screenHeight *
+                    (0.012f + (Hash01(_activeCamera.EntityId, window, salt + 2) * 0.035f));
+                float horizontalOffset = screenWidth * horizontal *
+                    (0.006f + (0.035f * glitchStrength));
+                Vector3D position = cameraMatrix.Translation +
+                    (cameraMatrix.Forward * (OverlayDistanceFromView * 0.99d)) +
+                    (cameraMatrix.Up * (vertical * screenHeight * 0.5f)) +
+                    (cameraMatrix.Right * horizontalOffset);
+                int materialIndex = (window + band) % StaticMaterials.Length;
+                float alpha =
+                    (0.08f + (0.10f * glitchStrength)) * GlobalOverlayOpacity;
+
+                MyTransparentGeometry.AddBillboardOriented(
+                    StaticMaterials[materialIndex],
+                    new Vector4(1f, 1f, 1f, alpha),
+                    position,
+                    (Vector3)cameraMatrix.Left,
+                    (Vector3)cameraMatrix.Up,
+                    screenWidth * 0.96f,
+                    bandHeight,
+                    Vector2.Zero,
+                    MyBillboard.BlendTypeEnum.Standard);
+            }
+        }
+
+        private static void GetOverlayGeometry(
+            out MatrixD cameraMatrix,
+            out float width,
+            out float height)
+        {
+            cameraMatrix = MyAPIGateway.Session.Camera.WorldMatrix;
+            Vector2 viewport = MyAPIGateway.Session.Camera.ViewportSize;
+            if (viewport.Y <= 0f)
+            {
+                width = 0f;
+                height = 0f;
+                return;
+            }
+
+            double halfHeight = OverlayDistanceFromView *
+                Math.Tan(MyAPIGateway.Session.Camera.FovWithZoom * 0.5d);
+            double aspectRatio = viewport.X / viewport.Y;
+            width = (float)(halfHeight * 2.1d * aspectRatio);
+            height = (float)(halfHeight * 2.1d);
+        }
+
+        private static float Ramp(float value, float start)
+        {
+            if (value <= start)
+                return 0f;
+            if (value >= 1f)
+                return 1f;
+            return (value - start) / (1f - start);
+        }
+
+        private static float Hash01(long sourceId, int bucket, int salt)
+        {
+            uint value = unchecked((uint)sourceId);
+            value ^= unchecked((uint)(sourceId >> 32));
+            value ^= unchecked((uint)bucket * 0x9E3779B9u);
+            value ^= unchecked((uint)salt * 0x85EBCA6Bu);
+            value ^= value >> 16;
+            value *= 0x7FEB352Du;
+            value ^= value >> 15;
+            value *= 0x846CA68Bu;
+            value ^= value >> 16;
+            return (value & 0x00FFFFFFu) / 16777216f;
         }
 
     }

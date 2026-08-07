@@ -113,5 +113,65 @@
       <SoftParticleDistanceScale>0</SoftParticleDistanceScale><Texture>Textures\SignalFalloff\Static11.dds</Texture>
       <UseAtlas>false</UseAtlas><Reflectivity>0</Reflectivity>
     </TransparentMaterial>
+    <TransparentMaterial>
+      <Id><TypeId>TransparentMaterialDefinition</TypeId><SubtypeId>SignalFalloff_Scanlines_0</SubtypeId></Id>
+      <AlphaMistingEnable>false</AlphaMistingEnable><AlphaSaturation>1</AlphaSaturation><CanBeAffectedByOtherLights>false</CanBeAffectedByOtherLights><IgnoreDepth>true</IgnoreDepth><SoftParticleDistanceScale>0</SoftParticleDistanceScale>
+      <Texture>Textures\SignalFalloff\Scanlines0.dds</Texture><UseAtlas>false</UseAtlas><Reflectivity>0</Reflectivity>
+    </TransparentMaterial>
+    <TransparentMaterial>
+      <Id><TypeId>TransparentMaterialDefinition</TypeId><SubtypeId>SignalFalloff_Scanlines_1</SubtypeId></Id>
+      <AlphaMistingEnable>false</AlphaMistingEnable><AlphaSaturation>1</AlphaSaturation><CanBeAffectedByOtherLights>false</CanBeAffectedByOtherLights><IgnoreDepth>true</IgnoreDepth><SoftParticleDistanceScale>0</SoftParticleDistanceScale>
+      <Texture>Textures\SignalFalloff\Scanlines1.dds</Texture><UseAtlas>false</UseAtlas><Reflectivity>0</Reflectivity>
+    </TransparentMaterial>
+    <TransparentMaterial>
+      <Id><TypeId>TransparentMaterialDefinition</TypeId><SubtypeId>SignalFalloff_Scanlines_2</SubtypeId></Id>
+      <AlphaMistingEnable>false</AlphaMistingEnable><AlphaSaturation>1</AlphaSaturation><CanBeAffectedByOtherLights>false</CanBeAffectedByOtherLights><IgnoreDepth>true</IgnoreDepth><SoftParticleDistanceScale>0</SoftParticleDistanceScale>
+      <Texture>Textures\SignalFalloff\Scanlines2.dds</Texture><UseAtlas>false</UseAtlas><Reflectivity>0</Reflectivity>
+    </TransparentMaterial>
+    <TransparentMaterial>
+      <Id><TypeId>TransparentMaterialDefinition</TypeId><SubtypeId>SignalFalloff_Scanlines_3</SubtypeId></Id>
+      <AlphaMistingEnable>false</AlphaMistingEnable><AlphaSaturation>1</AlphaSaturation><CanBeAffectedByOtherLights>false</CanBeAffectedByOtherLights><IgnoreDepth>true</IgnoreDepth><SoftParticleDistanceScale>0</SoftParticleDistanceScale>
+      <Texture>Textures\SignalFalloff\Scanlines3.dds</Texture><UseAtlas>false</UseAtlas><Reflectivity>0</Reflectivity>
+    </TransparentMaterial>
+    <TransparentMaterial>
+      <Id><TypeId>TransparentMaterialDefinition</TypeId><SubtypeId>SignalFalloff_Scanlines_4</SubtypeId></Id>
+      <AlphaMistingEnable>false</AlphaMistingEnable><AlphaSaturation>1</AlphaSaturation><CanBeAffectedByOtherLights>false</CanBeAffectedByOtherLights><IgnoreDepth>true</IgnoreDepth><SoftParticleDistanceScale>0</SoftParticleDistanceScale>
+      <Texture>Textures\SignalFalloff\Scanlines4.dds</Texture><UseAtlas>false</UseAtlas><Reflectivity>0</Reflectivity>
+    </TransparentMaterial>
+    <TransparentMaterial>
+      <Id><TypeId>TransparentMaterialDefinition</TypeId><SubtypeId>SignalFalloff_Scanlines_5</SubtypeId></Id>
+      <AlphaMistingEnable>false</AlphaMistingEnable><AlphaSaturation>1</AlphaSaturation><CanBeAffectedByOtherLights>false</CanBeAffectedByOtherLights><IgnoreDepth>true</IgnoreDepth><SoftParticleDistanceScale>0</SoftParticleDistanceScale>
+      <Texture>Textures\SignalFalloff\Scanlines5.dds</Texture><UseAtlas>false</UseAtlas><Reflectivity>0</Reflectivity>
+    </TransparentMaterial>
+    <TransparentMaterial>
+      <Id><TypeId>TransparentMaterialDefinition</TypeId><SubtypeId>SignalFalloff_Scanlines_6</SubtypeId></Id>
+      <AlphaMistingEnable>false</AlphaMistingEnable><AlphaSaturation>1</AlphaSaturation><CanBeAffectedByOtherLights>false</CanBeAffectedByOtherLights><IgnoreDepth>true</IgnoreDepth><SoftParticleDistanceScale>0</SoftParticleDistanceScale>
+      <Texture>Textures\SignalFalloff\Scanlines6.dds</Texture><UseAtlas>false</UseAtlas><Reflectivity>0</Reflectivity>
+    </TransparentMaterial>
+    <TransparentMaterial>
+      <Id><TypeId>TransparentMaterialDefinition</TypeId><SubtypeId>SignalFalloff_Scanlines_7</SubtypeId></Id>
+      <AlphaMistingEnable>false</AlphaMistingEnable><AlphaSaturation>1</AlphaSaturation><CanBeAffectedByOtherLights>false</CanBeAffectedByOtherLights><IgnoreDepth>true</IgnoreDepth><SoftParticleDistanceScale>0</SoftParticleDistanceScale>
+      <Texture>Textures\SignalFalloff\Scanlines7.dds</Texture><UseAtlas>false</UseAtlas><Reflectivity>0</Reflectivity>
+    </TransparentMaterial>
+    <TransparentMaterial>
+      <Id><TypeId>TransparentMaterialDefinition</TypeId><SubtypeId>SignalFalloff_Scanlines_8</SubtypeId></Id>
+      <AlphaMistingEnable>false</AlphaMistingEnable><AlphaSaturation>1</AlphaSaturation><CanBeAffectedByOtherLights>false</CanBeAffectedByOtherLights><IgnoreDepth>true</IgnoreDepth><SoftParticleDistanceScale>0</SoftParticleDistanceScale>
+      <Texture>Textures\SignalFalloff\Scanlines8.dds</Texture><UseAtlas>false</UseAtlas><Reflectivity>0</Reflectivity>
+    </TransparentMaterial>
+    <TransparentMaterial>
+      <Id><TypeId>TransparentMaterialDefinition</TypeId><SubtypeId>SignalFalloff_Scanlines_9</SubtypeId></Id>
+      <AlphaMistingEnable>false</AlphaMistingEnable><AlphaSaturation>1</AlphaSaturation><CanBeAffectedByOtherLights>false</CanBeAffectedByOtherLights><IgnoreDepth>true</IgnoreDepth><SoftParticleDistanceScale>0</SoftParticleDistanceScale>
+      <Texture>Textures\SignalFalloff\Scanlines9.dds</Texture><UseAtlas>false</UseAtlas><Reflectivity>0</Reflectivity>
+    </TransparentMaterial>
+    <TransparentMaterial>
+      <Id><TypeId>TransparentMaterialDefinition</TypeId><SubtypeId>SignalFalloff_Scanlines_10</SubtypeId></Id>
+      <AlphaMistingEnable>false</AlphaMistingEnable><AlphaSaturation>1</AlphaSaturation><CanBeAffectedByOtherLights>false</CanBeAffectedByOtherLights><IgnoreDepth>true</IgnoreDepth><SoftParticleDistanceScale>0</SoftParticleDistanceScale>
+      <Texture>Textures\SignalFalloff\Scanlines10.dds</Texture><UseAtlas>false</UseAtlas><Reflectivity>0</Reflectivity>
+    </TransparentMaterial>
+    <TransparentMaterial>
+      <Id><TypeId>TransparentMaterialDefinition</TypeId><SubtypeId>SignalFalloff_Scanlines_11</SubtypeId></Id>
+      <AlphaMistingEnable>false</AlphaMistingEnable><AlphaSaturation>1</AlphaSaturation><CanBeAffectedByOtherLights>false</CanBeAffectedByOtherLights><IgnoreDepth>true</IgnoreDepth><SoftParticleDistanceScale>0</SoftParticleDistanceScale>
+      <Texture>Textures\SignalFalloff\Scanlines11.dds</Texture><UseAtlas>false</UseAtlas><Reflectivity>0</Reflectivity>
+    </TransparentMaterial>
   </TransparentMaterials>
 </Definitions>
