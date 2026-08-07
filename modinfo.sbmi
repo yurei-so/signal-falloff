@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<MyObjectBuilder_ModInfo xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Name>Signal Falloff</Name>
+  <Description>Remote telemetry loses precision and stability as signal quality falls.</Description>
+</MyObjectBuilder_ModInfo>
