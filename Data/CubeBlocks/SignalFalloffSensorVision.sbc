@@ -1,0 +1,63 @@
+<?xml version="1.0"?>
+<Definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <CubeBlocks>
+    <Definition xsi:type="MyObjectBuilder_CameraBlockDefinition">
+      <Id>
+        <TypeId>CameraBlock</TypeId>
+        <SubtypeId>SignalFalloff_SensorVisionSuite_Small</SubtypeId>
+      </Id>
+      <DisplayName>Sensor Vision Suite</DisplayName>
+      <Icon>Textures\GUI\Icons\Cubes\RemoteControl.dds</Icon>
+      <Description>Exterior-mounted blind small-grid sensor display. View presents an opaque tactical background so GPS and external HUD sensor contacts remain useful without optical world imagery. This block does not detect or aggregate contacts by itself.</Description>
+      <CubeSize>Small</CubeSize>
+      <BlockTopology>TriangleMesh</BlockTopology>
+      <Size x="1" y="1" z="1" />
+      <!-- Shift the full-cube remote chassis behind the hardcoded camera eye.
+           The reused model has no camera dummy of its own. -->
+      <ModelOffset x="0" y="0" z="0.15" />
+      <Model>Models\Cubes\Small\RemoteControl.mwm</Model>
+      <Components>
+        <Component Subtype="InteriorPlate" Count="1" />
+        <Component Subtype="Construction" Count="2" />
+        <Component Subtype="Detector" Count="2" />
+        <Component Subtype="Computer" Count="8" />
+        <Component Subtype="Display" Count="1" />
+        <Component Subtype="InteriorPlate" Count="1" />
+      </Components>
+      <CriticalComponent Subtype="Computer" Index="0" />
+      <MountPoints>
+        <!-- Surface-sensor mounting: the rear face is the only attachment
+             point, discouraging burial inside a hull. -->
+        <MountPoint Side="Back" StartX="0" StartY="0" EndX="1" EndY="1" Default="true" />
+      </MountPoints>
+      <BuildProgressModels>
+        <Model BuildPercentUpperBound="0.50" File="Models\Cubes\Small\RemoteControlConstruction_1.mwm" />
+        <Model BuildPercentUpperBound="1.00" File="Models\Cubes\Small\RemoteControlConstruction_2.mwm" />
+      </BuildProgressModels>
+      <BlockPairName>SignalFalloffSensorVisionSuite</BlockPairName>
+      <MirroringY>Z</MirroringY>
+      <MirroringZ>Y</MirroringZ>
+      <EdgeType>Light</EdgeType>
+      <BuildTimeSeconds>14</BuildTimeSeconds>
+      <ResourceSinkGroup>Utility</ResourceSinkGroup>
+      <RequiredPowerInput>0.01</RequiredPowerInput>
+      <RequiredChargingInput>0.01</RequiredChargingInput>
+      <MinFov>0.1</MinFov>
+      <MaxFov>1.04719755</MaxFov>
+      <!-- Camera Panning (806331071) interprets zero as unlimited rotation.
+           A tiny positive cap makes this a fixed boresight while the zero
+           distance and recharge values below keep optical raycasts disabled. -->
+      <RaycastConeLimit>0.01</RaycastConeLimit>
+      <RaycastDistanceLimit>0</RaycastDistanceLimit>
+      <RaycastTimeMultiplier>0</RaycastTimeMultiplier>
+      <Public>true</Public>
+      <DamageEffectName>Damage_Electrical_Damaged</DamageEffectName>
+      <DamagedSound>ParticleElectrical</DamagedSound>
+      <EmissiveColorPreset>Extended</EmissiveColorPreset>
+      <DestroyEffect>BlockDestroyedExplosion_Small</DestroyEffect>
+      <DestroySound>WepSmallWarheadExpl</DestroySound>
+      <PCU>30</PCU>
+      <IsAirTight>false</IsAirTight>
+    </Definition>
+  </CubeBlocks>
+</Definitions>

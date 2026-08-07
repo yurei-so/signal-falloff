@@ -153,3 +153,20 @@ If the Detection Equipment definition API is unavailable, the compact alternativ
 are hidden from the build menu and Signal Falloff records that degraded state in
 `SpaceEngineers.log`. The lidar and all other Signal Falloff features continue to
 work without Detection Equipment.
+
+## Sensor vision suite
+
+The **Sensor Vision Suite** is a rear-face-only, exterior-mounted small-grid
+camera block housed in the vanilla remote-control chassis. Its **View** action
+deliberately replaces the optical world image with an opaque tactical background.
+GPS markers and external HUD layers such as Detection Equipment contacts can
+remain visible, turning the view into a representation of what the ship's sensor
+network knows rather than what a camera can see.
+
+The suite is a presentation endpoint only. It does not generate, aggregate, or
+share detections, and it does not provide remote-control or autopilot behavior.
+Its camera raycast range and recharge rate are both zero, so the block cannot be
+used as a concealed vanilla optical camera. Detection Equipment remains optional;
+without it, the view still displays ordinary GPS and other compatible HUD markers.
+When Camera Panning is installed, the suite's tiny nonzero cone cap restricts that
+mod's otherwise-unlimited freelook to a practically fixed boresight.

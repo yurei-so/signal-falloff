@@ -15,6 +15,8 @@ namespace SignalFalloff
         private const double LocalRangeMeters = 250d;
         private const double MaximumRemoteRangeMeters = 50000d;
         private const double OverlayDistanceFromView = 0.1d;
+        private const double SensorVisionBackdropDistanceFromView = 1d;
+        private const float SensorVisionBackdropOverscan = 4f;
         private const float GlobalOverlayOpacity = 0.6f;
         private const float MaximumStaticAlpha = 0.14f;
         private const float MaximumScanlineAlpha = 0.08f;
@@ -25,6 +27,9 @@ namespace SignalFalloff
         private const int GlitchWindowFrames = 90;
         private const int MaterialWarmupFrames = 180;
         private const float WarmupBillboardSize = 0.0001f;
+
+        private static readonly MyStringId SensorVisionBackdropMaterial =
+            MyStringId.GetOrCompute("SignalFalloff_SensorVisionBackdrop");
 
         private static readonly MyStringId[] ScanlineMaterials =
         {
@@ -63,6 +68,7 @@ namespace SignalFalloff
         private int _frame;
         private long _loggedCameraEntityId;
         private float _staticStrength;
+        private bool _sensorVisionActive;
         private bool _warmupSubmitted;
         private bool _materialsReady;
         private int _warmupFramesRemaining;
@@ -83,6 +89,7 @@ namespace SignalFalloff
         public override void UpdateAfterSimulation()
         {
             _staticStrength = 0f;
+            _sensorVisionActive = false;
 
             if (!_ready ||
                 MyAPIGateway.Session == null ||
@@ -102,6 +109,19 @@ namespace SignalFalloff
             if (LidarBlockIdentity.IsLidar(camera))
             {
                 _loggedCameraEntityId = 0L;
+                return;
+            }
+
+            if (SensorVisionBlockIdentity.IsSensorVision(camera))
+            {
+                _sensorVisionActive = true;
+                if (_loggedCameraEntityId != camera.EntityId)
+                {
+                    _loggedCameraEntityId = camera.EntityId;
+                    MyLog.Default.WriteLineAndConsole(
+                        "SignalFalloff: blind sensor vision active; " +
+                        "tactical backdrop submitted beneath HUD layers.");
+                }
                 return;
             }
 
@@ -136,7 +156,7 @@ namespace SignalFalloff
             if (!UpdateMaterialWarmup())
                 return;
 
-            if (_staticStrength <= 0f)
+            if (!_sensorVisionActive && _staticStrength <= 0f)
                 return;
 
             IMyCameraBlock currentCamera =
@@ -147,6 +167,12 @@ namespace SignalFalloff
                 return;
 
             _frame++;
+            if (_sensorVisionActive)
+            {
+                DrawSensorVisionBackdrop();
+                return;
+            }
+
             DrawStatic(_staticStrength);
             DrawScanlines(_staticStrength);
             DrawGlitchBurst(_staticStrength);
@@ -157,6 +183,7 @@ namespace SignalFalloff
             _activeCamera = null;
             _loggedCameraEntityId = 0L;
             _staticStrength = 0f;
+            _sensorVisionActive = false;
         }
 
         protected override void UnloadData()
@@ -165,6 +192,7 @@ namespace SignalFalloff
             _activeCamera = null;
             _loggedCameraEntityId = 0L;
             _staticStrength = 0f;
+            _sensorVisionActive = false;
             _warmupSubmitted = false;
             _materialsReady = false;
             _warmupFramesRemaining = 0;
@@ -239,6 +267,10 @@ namespace SignalFalloff
                     SubmitWarmupBillboard(StaticMaterials[i], position, cameraMatrix);
                 for (int i = 0; i < ScanlineMaterials.Length; i++)
                     SubmitWarmupBillboard(ScanlineMaterials[i], position, cameraMatrix);
+                SubmitWarmupBillboard(
+                    SensorVisionBackdropMaterial,
+                    position,
+                    cameraMatrix);
 
                 _warmupSubmitted = true;
                 return false;
@@ -269,6 +301,42 @@ namespace SignalFalloff
                 (Vector3)cameraMatrix.Up,
                 WarmupBillboardSize,
                 WarmupBillboardSize,
+                Vector2.Zero,
+                MyBillboard.BlendTypeEnum.Standard);
+        }
+
+        private static void DrawSensorVisionBackdrop()
+        {
+            MatrixD cameraMatrix = MyAPIGateway.Session.Camera.WorldMatrix;
+            Vector2 viewport = MyAPIGateway.Session.Camera.ViewportSize;
+            if (viewport.Y <= 0f)
+                return;
+
+            // Camera blocks already reject rotation input in the vanilla
+            // controller. A moving grid can nevertheless update the render
+            // camera after transparent geometry is submitted, making a
+            // viewport-sized near-plane quad expose a diagonal edge for one
+            // frame. Move this presentation-only backdrop farther forward and
+            // heavily overscan it so that small view-matrix timing deltas never
+            // reveal the optical scene.
+            double halfHeight = SensorVisionBackdropDistanceFromView *
+                Math.Tan(MyAPIGateway.Session.Camera.FovWithZoom * 0.5d);
+            double aspectRatio = viewport.X / viewport.Y;
+            float width = (float)(halfHeight * 2d * aspectRatio) *
+                SensorVisionBackdropOverscan;
+            float height = (float)(halfHeight * 2d) *
+                SensorVisionBackdropOverscan;
+            Vector3D position = cameraMatrix.Translation +
+                (cameraMatrix.Forward * SensorVisionBackdropDistanceFromView);
+
+            MyTransparentGeometry.AddBillboardOriented(
+                SensorVisionBackdropMaterial,
+                Vector4.One,
+                position,
+                (Vector3)cameraMatrix.Left,
+                (Vector3)cameraMatrix.Up,
+                width,
+                height,
                 Vector2.Zero,
                 MyBillboard.BlendTypeEnum.Standard);
         }
