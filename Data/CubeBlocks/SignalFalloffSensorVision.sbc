@@ -8,7 +8,7 @@
       </Id>
       <DisplayName>Sensor Vision Suite</DisplayName>
       <Icon>Textures\GUI\Icons\Cubes\RemoteControl.dds</Icon>
-      <Description>Exterior-mounted blind small-grid sensor display. View presents an opaque tactical background so GPS and external HUD sensor contacts remain useful without optical world imagery. This block does not detect or aggregate contacts by itself.</Description>
+      <Description>Exterior-mounted blind small-grid sensor display with selectable tactical applications and configurable display colors. GPS and external HUD sensor contacts remain useful without optical world imagery. This block does not detect or aggregate contacts by itself.</Description>
       <CubeSize>Small</CubeSize>
       <BlockTopology>TriangleMesh</BlockTopology>
       <Size x="1" y="1" z="1" />

@@ -170,3 +170,13 @@ used as a concealed vanilla optical camera. Detection Equipment remains optional
 without it, the view still displays ordinary GPS and other compatible HUD markers.
 When Camera Panning is installed, the suite's tiny nonzero cone cap restricts that
 mod's otherwise-unlimited freelook to a practically fixed boresight.
+
+The block terminal exposes an LCD-style **Application** selector plus independent
+foreground and background color controls. **Tactical Blank** provides the bare
+sensor-contact view; **Artificial Horizon** adds a gravity-derived horizon and
+fixed aircraft reference symbol. Display settings are stored in the block's
+`[SignalFalloff.SensorVision]` Custom Data section. While Sensor Vision is active,
+the controlled cockpit's vanilla horizon is temporarily suppressed and restored
+to its previous value when the view exits. Keen's mod whitelist does not expose a
+safe per-view switch for the vanilla targeting progress rings, so those remain
+unchanged alongside GPS and external HUD layers.
