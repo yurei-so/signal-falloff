@@ -47,6 +47,10 @@ namespace SignalFalloff
             SensorVisionFrameModel frame =
                 SensorVisionFrameModelBuilder.Capture(cameraMatrix);
             DrawApplication(appCanvas, frame, settings);
+            DrawFlightInstruments(
+                appCanvas,
+                frame,
+                settings.ForegroundColor);
         }
 
         private static void DrawApplication(
@@ -170,6 +174,106 @@ namespace SignalFalloff
                 0.0025f,
                 color);
             DrawPitchLadder(canvas, center, direction, screenUp, color);
+        }
+
+        private static void DrawFlightInstruments(
+            SensorVisionCanvas canvas,
+            SensorVisionFrameModel frame,
+            Color foregroundColor)
+        {
+            Vector4 color = foregroundColor.ToVector4();
+            const float speedometerX = -0.58f;
+            const float altimeterX = 0.58f;
+            DrawTape(canvas, speedometerX, true, color);
+            DrawTape(canvas, altimeterX, false, color);
+
+            SensorVisionVectorText.DrawCentered(
+                canvas,
+                "SPD",
+                new Vector2(speedometerX, 0.115f),
+                0.038f,
+                color);
+            SensorVisionVectorText.DrawCentered(
+                canvas,
+                "ALT",
+                new Vector2(altimeterX, 0.115f),
+                0.038f,
+                color);
+            SensorVisionVectorText.DrawCentered(
+                canvas,
+                "M/S",
+                new Vector2(speedometerX, -0.115f),
+                0.030f,
+                color);
+            SensorVisionVectorText.DrawCentered(
+                canvas,
+                "M",
+                new Vector2(altimeterX, -0.115f),
+                0.030f,
+                color);
+
+            int speedTenths = (int)Math.Round(
+                Math.Min(999.9d, frame.SpeedMetersPerSecond) * 10d);
+            string speedText = frame.HasController
+                ? (speedTenths / 10).ToString("000") + "." +
+                    (speedTenths % 10).ToString()
+                : "---.-";
+            string altitudeText = frame.HasSurfaceAltitude
+                ? Math.Min(99999d, Math.Max(0d,
+                    Math.Round(frame.SurfaceAltitudeMeters)))
+                    .ToString("00000")
+                : "-----";
+
+            SensorVisionVectorText.DrawCentered(
+                canvas,
+                speedText,
+                new Vector2(speedometerX, 0f),
+                0.052f,
+                color);
+            SensorVisionVectorText.DrawCentered(
+                canvas,
+                altitudeText,
+                new Vector2(altimeterX, 0f),
+                0.052f,
+                color);
+        }
+
+        private static void DrawTape(
+            SensorVisionCanvas canvas,
+            float x,
+            bool ticksFaceRight,
+            Vector4 color)
+        {
+            const float top = 0.46f;
+            const float bottom = -0.46f;
+            const float majorTick = 0.055f;
+            const float minorTick = 0.030f;
+            const float lineThickness = 0.0012f;
+
+            canvas.DrawLine(
+                new Vector2(x, bottom),
+                new Vector2(x, top),
+                lineThickness,
+                color);
+
+            for (int i = -5; i <= 5; i++)
+            {
+                float y = i * 0.082f;
+                float length = i % 5 == 0 ? majorTick : minorTick;
+                float direction = ticksFaceRight ? 1f : -1f;
+                canvas.DrawLine(
+                    new Vector2(x, y),
+                    new Vector2(x + (length * direction), y),
+                    lineThickness,
+                    color);
+            }
+
+            float boxHalfWidth = canvas.AspectCorrectWidth(0.16f);
+            canvas.DrawBox(
+                new Vector2(x - boxHalfWidth, -0.075f),
+                new Vector2(x + boxHalfWidth, 0.075f),
+                0.0018f,
+                color);
         }
 
         private static void DrawPitchLadder(

@@ -21,6 +21,11 @@ namespace SignalFalloff
         public double HalfHeight { get { return _halfHeight; } }
         public double Distance { get { return _distance; } }
 
+        public float AspectCorrectWidth(float normalizedHeight)
+        {
+            return (float)(normalizedHeight * (_halfHeight / _halfWidth));
+        }
+
         public SensorVisionCanvas(
             MatrixD cameraMatrix,
             Vector2 viewport,

@@ -8,6 +8,10 @@ namespace SignalFalloff
     // queries here so renderers never need to discover their own sensor state.
     internal struct SensorVisionFrameModel
     {
+        public bool HasController;
+        public double SpeedMetersPerSecond;
+        public bool HasSurfaceAltitude;
+        public double SurfaceAltitudeMeters;
         public bool HasGravity;
         public Vector3D GravityDirectionInView;
     }
@@ -21,6 +25,17 @@ namespace SignalFalloff
                 MyAPIGateway.Session.ControlledObject as IMyShipController;
             if (controller == null)
                 return model;
+
+            model.HasController = true;
+            model.SpeedMetersPerSecond = controller.GetShipSpeed();
+            double altitude;
+            if (controller.TryGetPlanetElevation(
+                Sandbox.ModAPI.Ingame.MyPlanetElevation.Surface,
+                out altitude))
+            {
+                model.HasSurfaceAltitude = true;
+                model.SurfaceAltitudeMeters = altitude;
+            }
 
             Vector3D gravity = controller.GetTotalGravity();
             if (gravity.LengthSquared() < 0.000001d)

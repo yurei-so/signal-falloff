@@ -174,7 +174,11 @@ mod's otherwise-unlimited freelook to a practically fixed boresight.
 The block terminal exposes an LCD-style **Application** selector plus independent
 foreground and background color controls. **Tactical Blank** provides the bare
 sensor-contact view; **Artificial Horizon** adds a gravity-derived horizon and
-fixed aircraft reference symbol. Display settings are stored in the block's
+fixed aircraft reference symbol. Every application also carries compact flight
+instruments: a left-side speed tape and boxed readout in meters per second, plus
+a right-side surface-altitude tape and boxed readout in meters. The altitude
+readout shows dashes when no planetary surface elevation is available. Display
+settings are stored in the block's
 `[SignalFalloff.SensorVision]` Custom Data section. While Sensor Vision is active,
 the controlled cockpit's vanilla horizon is temporarily suppressed and restored
 to its previous value when the view exits. Keen's mod whitelist does not expose a
